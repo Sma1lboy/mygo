@@ -24,6 +24,7 @@ type inputExt struct {
 	onLeave           func()
 	pressOut, pressIn func()
 	observe           func(InputEvent)
+	observeMoves      func(InputEvent)
 }
 
 // inputState is what the features of input and focus beyond the
@@ -274,6 +275,10 @@ const (
 	// released at X, Y, with Clicks the count of quick presses.
 	InputPointerDown
 	InputPointerUp
+	// InputPointerMove reports the pointer moving to X, Y, over the
+	// element or pressing in it, with the modifiers held, to ObserveMoves
+	// alone.
+	InputPointerMove
 )
 
 // InputEvent is input that comes to an element or to one inside it, as
@@ -343,6 +348,23 @@ func (el Element) ObserveInput(fn func(InputEvent)) Element {
 	return el
 }
 
+// ObserveMoves runs fn as the pointer moves over the element or what is
+// in it (InputPointerMove), as ObserveInput sees its presses: a view that
+// hands its events to a program of its own, as a web page's, gives it
+// them all.
+func (el Element) ObserveMoves(fn func(InputEvent)) Element {
+	id := el.node()
+	if id == 0 {
+		return el
+	}
+	x := el.c.e.inputOf(id)
+	x.observeMoves = fn
+	if x.observe == nil {
+		el.ObserveInput(func(InputEvent) {})
+	}
+	return el
+}
+
 // observeEvent tells the elements observing input of ev, the outermost
 // first.
 func (e *engine) observeEvent(ev *platform.SurfaceEvent) {
@@ -384,6 +406,8 @@ func (e *engine) observeEvent(ev *platform.SurfaceEvent) {
 		// the elements under it are, not those around the element
 		// pressed.
 		at = e.pressHit(p)
+	case platform.PointerMove:
+		in.Kind, at = InputPointerMove, e.pressHit(p)
 	default:
 		return
 	}
@@ -402,8 +426,14 @@ func observeInput(e *engine, at nodeID, in InputEvent, p Point) {
 			chain = chain[:0] // what is in a disabled element observes nothing
 			continue
 		}
-		if x := e.inputExtOf(id); x != nil && x.observe != nil {
-			chain = append(chain, observer{id, e.n(id).gen, x.observe})
+		if x := e.inputExtOf(id); x != nil {
+			fn := x.observe
+			if in.Kind == InputPointerMove {
+				fn = x.observeMoves
+			}
+			if fn != nil {
+				chain = append(chain, observer{id, e.n(id).gen, fn})
+			}
 		}
 	}
 	for _, ob := range slices.Backward(chain) {
