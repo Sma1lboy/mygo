@@ -137,6 +137,7 @@ type surface struct {
 	view     id
 	tracking id
 	link     id // CADisplayLink (macOS 14), nil before
+	caret    id // the caret's CALayer (ShowCaret), nil before the first
 	// The display link runs while frames follow each other (linkRunning),
 	// and due is whether its next tick draws one. Without a display link,
 	// a timer paces frames at the display's rate: timing is true while

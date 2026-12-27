@@ -1133,6 +1133,7 @@ func (e *engine) frame(now time.Time) {
 			e.tellAccess()
 		}
 		e.updateTextInput()
+		e.syncCaret()
 		// DisableAnimations lasts until the next frame, this one.
 		e.instant = false
 		e.themeFades = e.themeFades[:0]
@@ -1240,6 +1241,7 @@ func (e *engine) frame(now time.Time) {
 	}
 	e.tellAccess()
 	e.updateTextInput()
+	e.syncCaret()
 	if inspectorBuilt {
 		if l := e.remakeLog(); l != nil {
 			l.frameEnd()

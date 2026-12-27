@@ -572,6 +572,12 @@ func (h *windowHost) setCursor(c style.CursorShape) {
 	h.conn.Surface.SetCursor(pc)
 }
 
+// systemCaret is the surface where it blinks the caret by itself.
+func (h *windowHost) systemCaret() platform.CaretSurface {
+	s, _ := h.conn.Surface.(platform.CaretSurface)
+	return s
+}
+
 func (h *windowHost) setTextInput(t platform.TextInputState) { h.conn.Surface.SetTextInput(t) }
 
 func (h *windowHost) updateAccessibility(t *platform.AccessTree) {

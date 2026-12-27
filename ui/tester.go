@@ -93,7 +93,11 @@ type testHost struct {
 	// damage draws the frames presented in part, to compare with them
 	// whole (MYGO_CHECK_DAMAGE).
 	damage *damageCheck
+	// caret is the system's caret, nil for a system without one.
+	caret platform.CaretSurface
 }
+
+func (h *testHost) systemCaret() platform.CaretSurface { return h.caret }
 
 func (h *testHost) requestFrame()     { h.asked = true }
 func (h *testHost) framePath() string { return "drawn in memory" }

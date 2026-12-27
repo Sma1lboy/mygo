@@ -1,6 +1,11 @@
 package ui
 
-import "time"
+import (
+	"time"
+
+	"github.com/egoist/mygo/internal/platform"
+	"github.com/egoist/mygo/style"
+)
 
 // blinkInterval is how long a text input's caret shows, and then hides,
 // as it blinks: AppKit's.
@@ -20,6 +25,24 @@ type caretBlink struct {
 	on     bool
 	cancel func()
 	since  time.Time // when it started blinking, for blinkFor
+
+	// box and color are the caret's as its input painted last: an empty
+	// box where the system's caret cannot stand for it. system tells that
+	// the system's shows in its place, as told says (caretsync.go).
+	// frame is the frame box is of, and at where the input method was
+	// told the caret is, which moves with an input that moved unpainted.
+	box    Rect
+	color  style.Color
+	frame  int
+	system bool
+	told   toldCaret
+}
+
+// toldCaret is what the system's caret was shown for.
+type toldCaret struct {
+	box   platform.RectF
+	color style.Color
+	at    platform.RectF
 }
 
 // restartBlink shows the caret of id, the input with the focus, for a

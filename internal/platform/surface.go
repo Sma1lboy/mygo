@@ -3,6 +3,7 @@ package platform
 import (
 	"image"
 	"math"
+	"time"
 
 	"github.com/egoist/mygo/transfer"
 )
@@ -208,6 +209,19 @@ type RefreshSurface interface {
 	// at once when nothing is to show. It blocks, and is called from a
 	// goroutine of its own, never the main thread.
 	AwaitRefresh()
+}
+
+// CaretSurface is a Surface whose system blinks a text caret over the
+// content by itself (macOS's, with a layer of Core Animation): a window
+// where nothing else moves then draws no frames for it. Its methods run on
+// the main thread, after a frame drawn without the caret or with it.
+type CaretSurface interface {
+	// ShowCaret shows the caret at r, in the window's DIPs: hidden for
+	// interval, then shown for as long, in turns while during lasts, and
+	// shown from then on.
+	ShowCaret(r RectF, c Color, interval, during time.Duration)
+	// HideCaret takes it away.
+	HideCaret()
 }
 
 // FrameRateSurface is a Surface that can have its display refresh less

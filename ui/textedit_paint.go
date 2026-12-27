@@ -361,6 +361,15 @@ func (ed *textEdit) draw(p *Painter, r Rect) {
 			x := round((ox+cx)*sc) / sc
 			p.Fill(Rect{x, oy + cy, max(round(caretW*sc), 1) / sc, max(ch, 1)}, caretColor, 0)
 		}
+		if e.blink.id == ed.id && !p.copying {
+			// Where the system's caret goes, if it takes over (caretsync.go).
+			e.blink.box, e.blink.frame = Rect{}, int(e.stats.Frames)
+			if caretW > 0 && !ed.readOnly && (a == b || ed.composing != "") && !p.xf.Set && p.opacity == 1 {
+				sc := p.scale
+				e.blink.box = Rect{round((ox+cx)*sc) / sc, oy + cy, max(round(caretW*sc), 1) / sc, max(ch, 1)}.Intersect(inner).Intersect(p.clip)
+				e.blink.color = e.theme.Resolve(caretColor)
+			}
+		}
 	})
 	if ed.multi {
 		ed.forget(ed.top, last)
