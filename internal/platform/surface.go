@@ -224,6 +224,16 @@ type CaretSurface interface {
 	HideCaret()
 }
 
+// HoldSurface is a Surface that can put frames off for a moment. Its
+// methods run on the main thread.
+type HoldSurface interface {
+	// HoldFrames draws no frame asked for while held reports true, but for
+	// those the system needs, as a resize's.
+	HoldFrames(held func() bool)
+	// ReleaseFrames asks for the frame put off, if any.
+	ReleaseFrames()
+}
+
 // FrameRateSurface is a Surface that can have its display refresh less
 // often than it can while frames come at a lower rate, as macOS's display
 // links do on ProMotion displays.

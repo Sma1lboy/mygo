@@ -88,3 +88,29 @@ func (h *inputHold) keep(e *engine, ev platform.SurfaceEvent) bool {
 	h.kept = append(h.kept, ev)
 	return true
 }
+
+// HoldFrames draws no frame while held reports true, for a refresh or two at
+// most: for content another thread builds in steps, measuring between them,
+// whose half-built states are not to show. held may be called at any time on
+// the main thread; whoever lets go calls ReleaseFrames there. Only the
+// surfaces that can (platform.HoldSurface) hold any.
+func (c *Context) HoldFrames(held func() bool) {
+	if s := c.holdSurface(); s != nil {
+		s.HoldFrames(held)
+	}
+}
+
+// ReleaseFrames asks for the frame HoldFrames put off, if any.
+func (c *Context) ReleaseFrames() {
+	if s := c.holdSurface(); s != nil {
+		s.ReleaseFrames()
+	}
+}
+
+func (c *Context) holdSurface() platform.HoldSurface {
+	if h, ok := c.e.host.(*windowHost); ok && !h.detached {
+		s, _ := h.conn.Surface.(platform.HoldSurface)
+		return s
+	}
+	return nil
+}

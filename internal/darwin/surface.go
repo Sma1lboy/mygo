@@ -160,6 +160,8 @@ type surface struct {
 	resized   bool
 	lastFrame time.Time
 	soonAfter time.Time
+	hold      func() bool // HoldFrames
+	heldAt    time.Time   // when the frame put off was, zero for none
 	framePass uint64
 	cursor    platform.Cursor
 	inside    bool
@@ -490,7 +492,7 @@ func (s *surface) Size() (float64, float64, float64) {
 }
 
 func (s *surface) RequestFrame() {
-	if s.w.closed {
+	if s.w.closed || s.putOff() {
 		return
 	}
 	if pacing.Uncapped {
@@ -598,7 +600,7 @@ func (s *surface) drawSoon() {
 		s.soon = false
 		// A frame drawn since the last ask, as a resize's, drew what
 		// this one would.
-		if s.w.b.surfaceOf(s.view) != s || s.lastFrame != s.soonAfter {
+		if s.w.b.surfaceOf(s.view) != s || s.lastFrame != s.soonAfter || s.putOff() {
 			return
 		}
 		if s.link != 0 && s.resized && s.presentsWithTransaction() {
@@ -651,7 +653,7 @@ func (s *surface) FrameNow() {
 // draws what the one left would have, and the content draws that one no
 // more: deferred holds only while the last frame sent was left.
 func (s *surface) frameNow(paced bool) {
-	s.resized = false
+	s.resized, s.heldAt = false, time.Time{}
 	s.framePass = caPass
 	armPass()
 	s.lastFrame = time.Now()
@@ -1514,6 +1516,9 @@ func registerSurfaceClass() {
 				return
 			}
 			s.due = false
+			if s.putOff() {
+				return
+			}
 			if sendBool(send(self, "layer"), "needsDisplay") {
 				// AppKit displays the view in this pass, as after a
 				// resize (the view's needsDisplay tells nothing): the
@@ -1526,6 +1531,9 @@ func registerSurfaceClass() {
 			// A closed window's view lives until its timer fires.
 			if s := b().surfaceOf(self); s != nil {
 				s.timing = false
+				if s.putOff() {
+					return
+				}
 				// Uncapped, the content may leave the frame to draw
 				// once the renderer can (frameSoon).
 				s.frameNow(pacing.Uncapped)

@@ -115,3 +115,34 @@ func TestDrawSoon(t *testing.T) {
 		t.Fatalf("a closed window drew %d frames (soon %v)", len(h.paced)-4, s.soon)
 	}
 }
+
+// TestHoldFrames checks that a frame held does not count as drawn, comes once
+// let go, and is not put off for good by holds that follow each other.
+func TestHoldFrames(t *testing.T) {
+	h := &frameHandler{}
+	b := &Backend{bySurface: map[id]*surface{}}
+	s := &surface{w: &window{b: b, h: h}, view: 1}
+	b.bySurface[s.view] = s
+	held := false
+	s.HoldFrames(func() bool { return held })
+	s.drawSoon() // asked for before the hold
+	held = true
+	drainMainQueue()
+	if len(h.paced) != 0 || !s.lastFrame.IsZero() || s.heldAt.IsZero() {
+		t.Fatalf("held: drew %d, counted as drawn %v, put off %v", len(h.paced), !s.lastFrame.IsZero(), !s.heldAt.IsZero())
+	}
+	held = false
+	s.drawSoon()
+	drainMainQueue()
+	if len(h.paced) != 1 || !s.heldAt.IsZero() {
+		t.Fatalf("let go: drew %d", len(h.paced))
+	}
+	held = true
+	if !s.putOff() {
+		t.Fatal("not held")
+	}
+	s.heldAt = s.heldAt.Add(-holdMax)
+	if s.putOff() {
+		t.Fatal("held for longer than holdMax")
+	}
+}
