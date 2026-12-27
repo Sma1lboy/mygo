@@ -537,7 +537,9 @@ type engine struct {
 	// in, which it skips elsewhere (lifter).
 	hitLift nodeID
 	// fstats measures frames for MYGO_FRAME_STATS, nil while it is unset.
-	fstats  *frameStats
+	fstats *frameStats
+	// hold keeps input back (HoldInput), nil unless asked for.
+	hold    *inputHold
 	gesture pointerGesture
 	// looked is the source of the value dragged whose copy paints now
 	// with its DragLook, which look is, merged over its style
