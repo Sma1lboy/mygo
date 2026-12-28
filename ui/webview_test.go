@@ -517,3 +517,33 @@ func TestWebViewPassThrough(t *testing.T) {
 		t.Error("the page does not have the pointer back")
 	}
 }
+
+// A web view has the pointer back once what was over it went, though nothing
+// else moved.
+func TestWebViewUncovered(t *testing.T) {
+	page, menu := newTestWebView(), NewSignal(true)
+	tt := NewTester(func() {
+		Current().BoxesTakePointer()
+		Box().Style(style.Width(200), style.Height(140)).Children(func() {
+			WebView(page).Style(style.Width(200), style.Height(140))
+			Show(menu.Get, func() {
+				Box().Style(style.Position(style.Absolute), style.Left(50), style.Top(40), style.Width(100), style.Height(60))
+			})
+		})
+	}, 200, 140)
+	at := func() bool {
+		p, ok := webPlaced(tt, page)
+		if !ok {
+			t.Fatal("the web view does not show")
+		}
+		return p.At(100, 70)
+	}
+	if at() {
+		t.Error("the page takes the pointer under the menu")
+	}
+	menu.Set(false)
+	tt.Frame()
+	if !at() {
+		t.Error("the page does not have the pointer back once the menu went")
+	}
+}

@@ -652,6 +652,11 @@ func (e *engine) detach(id nodeID) nodeID {
 func (e *engine) remove(id nodeID) {
 	e.unlink(id)
 	e.retire(id)
+	if w, ok := e.web.(*webViews); ok {
+		// A web view it was over has the pointer back there, though
+		// nothing moved.
+		w.dirty = true
+	}
 }
 
 func (e *engine) retire(id nodeID) {
