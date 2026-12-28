@@ -598,9 +598,6 @@ type engine struct {
 	// alone.
 	access      bool
 	accessDirty bool
-	// accessOwn tells the window's tree in place of its elements
-	// (Context.OwnAccess).
-	accessOwn *ownAccess
 	// accessTold is the tree assistive technology was told last, and
 	// accessSpare the one the next is made in: the window keeps its tree
 	// and its memory from frame to frame, and tells only a tree that
@@ -1323,12 +1320,10 @@ func (e *engine) tellAccess() {
 		}
 		was := t.Nodes
 		e.accessTreeIn(t, true)
-		if checkAccess && e.accessOwn == nil {
+		if checkAccess {
 			e.checkAccessTree(t)
 		}
-		if e.accessOwn == nil {
-			e.liveRegions(t)
-		}
+		e.liveRegions(t)
 		e.windowAccess(t)
 		if p, ok := e.host.(accessPreparer); ok {
 			p.prepareAccess(t)

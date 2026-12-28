@@ -52,6 +52,8 @@ type accessElement struct {
 	// cell's column (AXColumnHeaderUIElements).
 	headers []uint64
 	header  uint64
+	// filled says an element of a source's node has those inside it.
+	filled bool
 }
 
 var (
@@ -564,18 +566,13 @@ func (el *accessElement) apply(n platform.AccessNode, fresh bool) (valueChanged 
 // accessRequested starts the content describing its frames, the first
 // time AppKit asks about the surface.
 func (s *surface) accessRequested() {
-	s.accessAsked()
+	if s.source != nil {
+		s.asked()
+		return
+	}
 	if !s.accessOn {
 		s.accessOn = true
 		s.send(platform.SurfaceEvent{Kind: platform.AccessibilityOn})
-	}
-}
-
-// accessAsked tells the app that assistive technology asked for something,
-// not AppKit as it is told a tree.
-func (s *surface) accessAsked() {
-	if platform.AccessAsked != nil && !s.updating {
-		platform.AccessAsked()
 	}
 }
 
@@ -931,12 +928,15 @@ func (s *surface) destroyAccess() {
 
 // accessAt returns the innermost element at a point of the view.
 func (s *surface) accessAt(x, y float64) id {
+	if s.source != nil {
+		if el := s.sourced(s.source.At(x, y)); el != nil {
+			return el.obj
+		}
+		return 0
+	}
 	found := id(0)
 	for _, n := range s.access.Nodes {
 		b := n.Bounds
-		if n.States&platform.AccessOffscreen != 0 {
-			continue // cut away by what holds it, under what shows there
-		}
 		if x >= b.X && y >= b.Y && x < b.X+b.W && y < b.Y+b.H {
 			if el := s.elements[n.ID]; el != nil {
 				found = el.obj // later nodes are deeper or above
@@ -957,7 +957,7 @@ func (b *Backend) accessElementOf(obj id) *accessElement {
 	if el == nil || el.s.w.closed {
 		return nil
 	}
-	el.s.accessAsked()
+	el.s.asked()
 	return el
 }
 
@@ -965,6 +965,10 @@ func (b *Backend) accessElementOf(obj id) *accessElement {
 func (el *accessElement) act(a platform.AccessActionKind, text string) bool {
 	if el.s.updating {
 		return false
+	}
+	if el.s.source != nil {
+		el.s.source.Act(platform.AccessRequest{ID: el.node.ID, Action: a, Text: text})
+		return true
 	}
 	el.s.send(platform.SurfaceEvent{Kind: platform.AccessAction, ID: el.node.ID, Action: a, Text: text})
 	return true
@@ -998,9 +1002,18 @@ func registerAccessClass() {
 	classDef("MyGoAccessibilityElement", "NSAccessibilityElement", nil, []objc.MethodDef{
 		method("accessibilityFrame", func(self id, _ objc.SEL) NSRect {
 			if el := b().accessElementOf(self); el != nil {
+				if el.s.source != nil {
+					return el.s.screenRect(el.s.source.Bounds(el.node.ID))
+				}
 				return el.s.screenRect(el.node.Bounds)
 			}
 			return NSRect{}
+		}),
+		method("accessibilityChildren", func(self id, cmd objc.SEL) id {
+			if el := b().accessElementOf(self); el != nil && el.s.source != nil {
+				el.s.fill(el)
+			}
+			return sendSuper(self, "MyGoAccessibilityElement", cmd)
 		}),
 		// What the app calls the element's role, as WebKit says
 		// aria-roledescription, else AppKit's name of it.
@@ -1012,6 +1025,9 @@ func registerAccessClass() {
 		}),
 		method("isAccessibilityFocused", func(self id, _ objc.SEL) bool {
 			el := b().accessElementOf(self)
+			if el != nil && el.s.source != nil {
+				return el.s.source.Focus() == el.node.ID
+			}
 			return el != nil && el.s.access.Focus == el.node.ID
 		}),
 		// AXInvalid, which the newer API lacks, says a value is not valid,
@@ -1399,6 +1415,10 @@ func registerAccessClass() {
 			hi := int(min(uint(lo)+r.Length, uint(len(u))))
 			start := len(utf16.Decode(u[:lo]))
 			end := start + len(utf16.Decode(u[lo:hi]))
+			if el.s.source != nil {
+				el.s.source.Act(platform.AccessRequest{ID: el.node.ID, Action: platform.AccessSelectText, From: start, To: end})
+				return
+			}
 			el.s.send(platform.SurfaceEvent{Kind: platform.AccessAction, ID: el.node.ID, Action: platform.AccessSelectText, From: start, To: end})
 		}),
 		// The text of text fields, for reading by characters and lines.
@@ -1477,7 +1497,11 @@ func registerAccessClass() {
 			if el := b().accessElementOf(self); el != nil {
 				lo := int(min(r.Location, uint(1<<31)))
 				n := int(min(r.Length, uint(1<<31)))
-				return el.s.screenRect(platform.RangeBounds(&el.node, lo, n))
+				node := el.node
+				if el.s.source != nil {
+					node.Bounds = el.s.source.Bounds(node.ID)
+				}
+				return el.s.screenRect(platform.RangeBounds(&node, lo, n))
 			}
 			return NSRect{}
 		}),
@@ -1489,13 +1513,19 @@ func registerAccessClass() {
 func accessViewMethods() []objc.MethodDef {
 	b := func() *Backend { return theBackend }
 	return []objc.MethodDef{
-		method("isAccessibilityElement", func(self id, _ objc.SEL) bool { return false }),
+		method("isAccessibilityElement", func(self id, _ objc.SEL) bool {
+			s := b().surfaceOf(self)
+			return s != nil && s.source != nil
+		}),
 		method("accessibilityChildren", func(self id, _ objc.SEL) id {
 			s := b().surfaceOf(self)
 			if s == nil {
 				return 0
 			}
 			s.accessRequested()
+			if s.source != nil {
+				return nsArray(s.sourcedAll(s.source.Top())...)
+			}
 			if s.topLevel == 0 {
 				return nsArray()
 			}
@@ -1520,7 +1550,16 @@ func accessViewMethods() []objc.MethodDef {
 			if s == nil {
 				return self
 			}
+			if s.askedOutside {
+				return self
+			}
 			s.accessRequested()
+			if s.source != nil {
+				if el := s.sourced(s.source.Focus()); el != nil {
+					return el.obj
+				}
+				return self
+			}
 			if el := s.elements[s.access.Focus]; el != nil {
 				return el.obj
 			}

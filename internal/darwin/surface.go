@@ -207,6 +207,16 @@ type surface struct {
 	updating      bool
 	accessPending *platform.AccessTree
 	accessDead    bool
+	// source answers assistive technology in place of trees; sourceTop
+	// and sourceFocus are what it was told last, and sourceNews what came
+	// while it was being told (access_source.go).
+	source      platform.AccessSource
+	sourceTop   []uint64
+	sourceFocus uint64
+	sourceNews  []platform.AccessNews
+	// askedOutside is set while the window itself is asked whether it has
+	// the focus.
+	askedOutside  bool
 	dataDrag      *macDataSource
 	dragOperation transfer.Operation
 	// dragFiles are the paths of the files dragged over the surface, read

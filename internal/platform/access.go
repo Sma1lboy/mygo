@@ -22,10 +22,6 @@ type AccessTree struct {
 	Selected string
 }
 
-// AccessAsked, where set, runs on the main thread as assistive technology
-// asks for something of a window (ui.OnAccessAsked).
-var AccessAsked func()
-
 // AccessNode is an element of an AccessTree.
 type AccessNode struct {
 	// ID identifies the element from frame to frame.

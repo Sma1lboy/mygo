@@ -3029,13 +3029,13 @@ func registerWindowClasses() {
 			sendSuper(self, class, cmd, uintptr(view))
 		}
 	}
-	classDef("MyGoWindow", "NSWindow", nil, []objc.MethodDef{
+	classDef("MyGoWindow", "NSWindow", nil, append(windowAccessMethods("MyGoWindow"), []objc.MethodDef{
 		method("orderWindow:relativeTo:", orderWindowRelativeTo("MyGoWindow")),
 		method("canBecomeKeyWindow", func(self id, _ objc.SEL) bool { return true }),
 		method("canBecomeMainWindow", func(self id, _ objc.SEL) bool { return true }),
 		method("selectKeyViewFollowingView:", selectKeyView("MyGoWindow", false)),
 		method("selectKeyViewPrecedingView:", selectKeyView("MyGoWindow", true)),
-	})
+	}...))
 	// A panel (WindowOptions.Panel) takes the keyboard, without
 	// activating the app, and is never the main window.
 	classDef("MyGoPanel", "NSPanel", nil, []objc.MethodDef{
