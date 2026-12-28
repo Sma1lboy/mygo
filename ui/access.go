@@ -138,6 +138,18 @@ func (e *engine) accessTree() *platform.AccessTree {
 // of its nodes; with reuse, the tree told next, taking what did not change
 // from the one told last (accessReuse).
 func (e *engine) accessTreeIn(t *platform.AccessTree, tell bool) {
+	if own := e.accessOwn; own != nil {
+		e.accessDerivedNew = e.accessDerivedNew[:0]
+		*t = platform.AccessTree{Nodes: t.Nodes[:0]}
+		e.handle(func() { own.tree(t) })
+		if e.accessShown != nil {
+			for _, n := range t.Nodes {
+				b := n.Bounds
+				*e.accessShown = append(*e.accessShown, Rect{float32(b.X), float32(b.Y), float32(b.W), float32(b.H)})
+			}
+		}
+		return
+	}
 	// A tree to tell records where its nodes are, for the next to take
 	// them (record), and takes them from the last, unless what the whole
 	// tree depends on changed (reuse).
@@ -868,6 +880,10 @@ func (e *engine) focusesAsRow(id nodeID) bool {
 // accessAction does what assistive technology, or plugins/automation,
 // asked of a node, as the pointer or keyboard would.
 func (e *engine) accessAction(ev platform.SurfaceEvent) {
+	if own := e.accessOwn; own != nil {
+		e.handle(func() { own.act(AccessRequest{ev.ID, ev.Action, ev.Text, ev.From, ev.To}) })
+		return
+	}
 	if ev.ID&linkNodeID != 0 && ev.ID&pageNodeID == 0 {
 		// A link of a RichText.
 		if spanLinkAction != nil {

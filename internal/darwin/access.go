@@ -564,9 +564,18 @@ func (el *accessElement) apply(n platform.AccessNode, fresh bool) (valueChanged 
 // accessRequested starts the content describing its frames, the first
 // time AppKit asks about the surface.
 func (s *surface) accessRequested() {
+	s.accessAsked()
 	if !s.accessOn {
 		s.accessOn = true
 		s.send(platform.SurfaceEvent{Kind: platform.AccessibilityOn})
+	}
+}
+
+// accessAsked tells the app that assistive technology asked for something,
+// not AppKit as it is told a tree.
+func (s *surface) accessAsked() {
+	if platform.AccessAsked != nil && !s.updating {
+		platform.AccessAsked()
 	}
 }
 
@@ -925,6 +934,9 @@ func (s *surface) accessAt(x, y float64) id {
 	found := id(0)
 	for _, n := range s.access.Nodes {
 		b := n.Bounds
+		if n.States&platform.AccessOffscreen != 0 {
+			continue // cut away by what holds it, under what shows there
+		}
 		if x >= b.X && y >= b.Y && x < b.X+b.W && y < b.Y+b.H {
 			if el := s.elements[n.ID]; el != nil {
 				found = el.obj // later nodes are deeper or above
@@ -945,6 +957,7 @@ func (b *Backend) accessElementOf(obj id) *accessElement {
 	if el == nil || el.s.w.closed {
 		return nil
 	}
+	el.s.accessAsked()
 	return el
 }
 
