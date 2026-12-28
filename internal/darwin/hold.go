@@ -24,6 +24,14 @@ func (s *surface) ReleaseFrames() {
 	}
 }
 
+// overdue reports whether a frame put off was let go of after the refresh it
+// was for, as the one drawn last is a refresh old: waiting for the next would
+// show it one later than need be. One put off for holdMax and still held waits
+// for a refresh, as it shows a state half built.
+func (s *surface) overdue(now time.Time, refresh time.Duration) bool {
+	return !s.heldAt.IsZero() && (s.hold == nil || !s.hold()) && now.Sub(s.lastFrame) >= refresh
+}
+
 // putOff reports whether the frame about to be asked for or drawn waits for
 // ReleaseFrames. It is asked before the frame counts as drawn (lastFrame): the
 // one drawn once let go would otherwise be paced to the display's refresh.

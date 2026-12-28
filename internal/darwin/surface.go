@@ -520,6 +520,11 @@ func (s *surface) RequestFrame() {
 	// ever emptying, and the main thread in it.
 	if s.link != 0 && sendBool(s.w.win, "isVisible") {
 		switch {
+		case !s.heldAt.IsZero() && s.overdue(time.Now(), s.refresh()) && s.visible():
+			// Paced, as the last frame may still wait for its drawable:
+			// the main thread does not wait with it.
+			s.due = false
+			s.drawSoon()
 		case s.linkRunning:
 			s.due = true
 		case time.Since(s.lastFrame) > 2*s.refresh() && (s.visible() || !s.drawn):
@@ -621,7 +626,7 @@ func (s *surface) drawSoon() {
 			s.RequestFrame()
 			return
 		}
-		s.frameNow(false)
+		s.frameNow(!s.heldAt.IsZero())
 	})
 }
 

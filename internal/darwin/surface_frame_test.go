@@ -4,6 +4,7 @@ package darwin
 
 import (
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/internal/platform"
 )
@@ -134,7 +135,7 @@ func TestHoldFrames(t *testing.T) {
 	held = false
 	s.drawSoon()
 	drainMainQueue()
-	if len(h.paced) != 1 || !s.heldAt.IsZero() {
+	if len(h.paced) != 1 || !h.paced[0] || !s.heldAt.IsZero() {
 		t.Fatalf("let go: drew %d", len(h.paced))
 	}
 	held = true
@@ -144,5 +145,37 @@ func TestHoldFrames(t *testing.T) {
 	s.heldAt = s.heldAt.Add(-holdMax)
 	if s.putOff() {
 		t.Fatal("held for longer than holdMax")
+	}
+}
+
+// TestOverdue checks which frames put off draw as soon as they are let go of:
+// those whose refresh passed meanwhile, never two in one refresh, nor one still
+// held.
+func TestOverdue(t *testing.T) {
+	s := &surface{w: &window{h: &frameHandler{}}}
+	held := true
+	s.HoldFrames(func() bool { return held })
+	const refresh = time.Second / 120
+	now := time.Now()
+	s.lastFrame = now.Add(-refresh)
+	if s.overdue(now, refresh) {
+		t.Fatal("overdue though none was put off")
+	}
+	s.heldAt = now
+	if s.overdue(now, refresh) {
+		t.Fatal("overdue though still held")
+	}
+	held = false
+	if !s.overdue(now, refresh) {
+		t.Fatal("let go of a refresh after the last frame: not overdue")
+	}
+	s.lastFrame = now.Add(-refresh / 2)
+	if s.overdue(now, refresh) {
+		t.Fatal("overdue within a refresh of the last frame")
+	}
+	s.frameNow(true)
+	s.lastFrame = now.Add(-refresh)
+	if s.overdue(now, refresh) {
+		t.Fatal("overdue though drawn since")
 	}
 }
