@@ -330,7 +330,11 @@ func (e *engine) holeRadii(id nodeID, r Rect, scale float32) [4]float32 {
 	box := scene.Rect{X: round(r.X * scale), Y: round(r.Y * scale), W: round(r.W * scale), H: round(r.H * scale)}
 	l, t, rr, b := st.edges()
 	in := [4]float32{t * scale, rr * scale, b * scale, l * scale}
-	_, radii := scene.InnerRadii(box, scene.Corners(box, scene.Uniform(st.Radius*scale), continuousCorners), in)
+	radii := st.radii()
+	for i := range radii {
+		radii[i] *= scale
+	}
+	_, radii = scene.InnerRadii(box, scene.Corners(box, radii, continuousCorners), in)
 	for i := range radii {
 		radii[i] = abs32(radii[i])
 	}

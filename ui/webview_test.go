@@ -477,3 +477,20 @@ func TestNativeViewContentSizeChange(t *testing.T) {
 		t.Fatalf("after content resize placed = %+v, want 1 placement", tt.h.plat.placed)
 	}
 }
+
+// Four radii round the hole as one does.
+func TestWebViewHoleOwnCorners(t *testing.T) {
+	page := newTestWebView()
+	tt := NewTester(func() {
+		WebView(page).Style(style.Width(160), style.Height(100), style.Radius(12, 12, 6, 0), style.BorderWidth(2))
+	}, 200, 140)
+	for _, op := range tt.scene().Ops {
+		if op.Kind == scene.OpHole {
+			if op.Radii != [4]float32{10, 10, 4, 0} {
+				t.Errorf("the hole's corners %v: want 10, 10, 4, 0, inside the border", op.Radii)
+			}
+			return
+		}
+	}
+	t.Error("no hole")
+}
