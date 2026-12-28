@@ -539,8 +539,10 @@ type engine struct {
 	// fstats measures frames for MYGO_FRAME_STATS, nil while it is unset.
 	fstats *frameStats
 	// hold keeps input back (HoldInput), nil unless asked for.
-	hold    *inputHold
-	gesture pointerGesture
+	hold *inputHold
+	// boxesTakePointer is set by Context.BoxesTakePointer.
+	boxesTakePointer bool
+	gesture          pointerGesture
 	// looked is the source of the value dragged whose copy paints now
 	// with its DragLook, which look is, merged over its style
 	// (paintStyle); 0 for none.

@@ -85,6 +85,10 @@ func (e *engine) takesPointer(id nodeID) bool {
 	if n.kind == kindGroup {
 		return false
 	}
+	if e.boxesTakePointer && n.kind != kindRun && !e.style(id).Invisible {
+		in := e.inputExtOf(id)
+		return in == nil || !in.pass
+	}
 	if n.flags&(flagClickable|flagHovers|flagFocusable|flagTextInput|flagDragWindow) != 0 {
 		return true
 	}

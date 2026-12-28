@@ -447,6 +447,12 @@ func samePlacement(a, b platform.WebViewPlacement) bool {
 		a.Height == b.Height && a.Radii == b.Radii && a.Opacity == b.Opacity && slices.Equal(a.Covers, b.Covers)
 }
 
+// BoxesTakePointer makes every box that paints over a web view take the
+// pointer there, unless it passes it through (Element.PassThrough), as in a
+// browser: for content that finds what is under the pointer itself
+// (ObserveInput), whose boxes have no handlers of their own.
+func (c *Context) BoxesTakePointer() { c.e.boxesTakePointer = true }
+
 // covers returns the boxes, within clip, of what paints over id and takes
 // the pointer: there the pointer is the surface's, not the page's. Those
 // inside a box already found add nothing.
