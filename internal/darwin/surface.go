@@ -651,9 +651,14 @@ func (s *surface) SetFrameRate(fps float64) {
 // FrameNow draws a frame at once, for one the display link's tick left to
 // draw until the renderer had a drawable.
 func (s *surface) FrameNow() {
-	if !s.w.closed {
-		s.frameNow(false)
+	if s.w.closed {
+		return
 	}
+	if s.putOff() {
+		s.deferred = false
+		return
+	}
+	s.frameNow(false)
 }
 
 // frameNow draws a frame now, rather than when AppKit displays the view
