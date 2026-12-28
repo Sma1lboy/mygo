@@ -461,6 +461,10 @@ func (c *Context) BoxesTakePointer() { c.e.boxesTakePointer = true }
 // the pointer: there the pointer is the surface's, not the page's. Those
 // inside a box already found add nothing.
 func (e *engine) covers(id nodeID, clip Rect) []platform.RectF {
+	if in := e.inputExtOf(id); in != nil && in.pass {
+		// The element lets the pointer through (PassThrough): none is the page's.
+		return []platform.RectF{rectF(clip)}
+	}
 	var out []platform.RectF
 	e.over(id, clip, func(c nodeID, cc Rect) {
 		if !e.takesPointer(c) {

@@ -494,3 +494,26 @@ func TestWebViewHoleOwnCorners(t *testing.T) {
 	}
 	t.Error("no hole")
 }
+
+// A web view the pointer passes through leaves it to what is under it.
+func TestWebViewPassThrough(t *testing.T) {
+	page, pass := newTestWebView(), NewSignal(true)
+	tt := NewTester(func() {
+		WebView(page).Style(style.Width(200), style.Height(140)).PassThrough(pass.Get)
+	}, 200, 140)
+	at := func() bool {
+		p, ok := webPlaced(tt, page)
+		if !ok {
+			t.Fatal("the web view does not show")
+		}
+		return p.At(100, 70)
+	}
+	if at() {
+		t.Error("the page takes the pointer it lets through")
+	}
+	pass.Set(false)
+	tt.Frame()
+	if !at() {
+		t.Error("the page does not have the pointer back")
+	}
+}

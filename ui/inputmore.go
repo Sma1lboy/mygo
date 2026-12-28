@@ -135,6 +135,10 @@ func (el Element) PassThrough[V BoolValue](v V) Element {
 				return
 			}
 			e.inputOf(id).pass = on
+			if w, ok := e.web.(*webViews); ok {
+				w.dirty = true
+				e.mark(e.root, dirtyPaint)
+			}
 			if e.n(id).laid {
 				e.rehover()
 			} else {
