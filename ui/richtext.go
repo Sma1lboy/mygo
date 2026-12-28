@@ -887,11 +887,18 @@ func (tn *textNode) paintAll(p *Painter, l *text.Layout, x, y float32, ts *textS
 // paintSelection paints the selection the text shows, laid out in l
 // from (x, y), in a text of ts.
 func (tn *textNode) paintSelection(p *Painter, l *text.Layout, x, y float32, ts *textStyle) {
+	sel := ts.selectionColor()
+	// A window without the keyboard keeps the selection, in grey, as
+	// browsers do, in the system's colors for one not emphasized.
+	if e := tn.e; e.unfocused {
+		sel = style.LightDark(style.Hex("#dcdcdc"), style.Hex("#464646"))
+		e.unfocused = false
+		defer func() { e.unfocused = true }()
+	}
 	a, b, show := tn.selShown()
 	if !show || a == b {
 		return
 	}
-	sel := ts.selectionColor()
 	tn.selParts(a, b, func(a, b int) {
 		for _, r := range l.Selection(a, b) {
 			p.Fill(Rect{x + r.X, y + r.Y, r.W, r.H}, sel, 0)
