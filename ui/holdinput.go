@@ -51,7 +51,7 @@ func (e *engine) releaseInput() {
 			if h.dropText {
 				continue
 			}
-		case platform.PointerDown, platform.TextComposition:
+		case platform.PointerDown, platform.TextComposition, platform.KeyReleased:
 			h.dropText = false
 		}
 		e.event(ev)
