@@ -69,6 +69,13 @@ type TextAreaElement struct {
 // as TextInputElement.Composing does for an input.
 func (t *TextAreaElement) Composing() bool { return t.ed.isComposing() }
 
+// OnCompose is called with what an input method composes as it changes, as
+// TextInputElement.OnCompose is for an input.
+func (t *TextAreaElement) OnCompose(fn func(string)) *TextAreaElement {
+	t.ed.onCompose = fn
+	return t
+}
+
 // Lines makes the text area as high as its text, wrapped at its width,
 // from min lines up to max, past which it scrolls, as a message field
 // grows with what is typed: ui.TextArea(draft).Lines(1, 8). Its

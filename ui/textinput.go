@@ -249,6 +249,13 @@ func (t *TextInputElement) ReplaceText(start, end int, s string) *TextInputEleme
 // ends.
 func (t *TextInputElement) Composing() bool { return t.ed.isComposing() }
 
+// OnCompose is called with what an input method composes, at the caret, as it
+// changes, and with "" as it ends: before the value has what was committed.
+func (t *TextInputElement) OnCompose(fn func(string)) *TextInputElement {
+	t.ed.onCompose = fn
+	return t
+}
+
 // isComposing reports whether an input method composes, tracked.
 func (ed *textEdit) isComposing() bool {
 	readChanges(&ed.composeSig)

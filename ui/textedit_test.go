@@ -125,6 +125,21 @@ func TestTextInputPasteIsOneLine(t *testing.T) {
 	}
 }
 
+func TestOnCompose(t *testing.T) {
+	v, told := NewSignal("ab"), []string{}
+	tt := NewTester(func() {
+		TextArea(v).OnCompose(func(s string) { told = append(told, s+"|"+v.Peek()) }).Label("field")
+	}, 300, 100)
+	tt.Focus("field")
+	tt.Compose("n", 1)
+	tt.Compose("ni", 2)
+	tt.Compose("ni", 1)
+	tt.Type("你")
+	if got := strings.Join(told, " "); got != "n|ab ni|ab |ab" {
+		t.Errorf("told %q", got)
+	}
+}
+
 func TestTextInputComposition(t *testing.T) {
 	v := NewSignal("ab")
 	tt := NewTester(func() { TextInput(v).Label("field") }, 300, 100)
