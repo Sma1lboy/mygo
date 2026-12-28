@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -311,23 +312,41 @@ func (sc *selScope) sync() {
 	}
 }
 
-// check drops the selection, after a frame, as a text it holds is
-// removed, hidden or disabled, or changes but for text added at its end,
-// as a reply being written.
+// check follows, after a frame, what changed under the selection, as a
+// browser does. It drops it as a text one of its ends stands in is
+// removed, hidden or disabled; an end in a text rewritten, but for text
+// added at its end, as a reply being written, moves to its start. Texts
+// between the ends come and go, and the selection holds what is there.
 func (sc *selScope) check() {
 	e := sc.e
 	if len(sc.shown) == 0 || e.n(sc.id).flags&flagRemoved != 0 {
 		return
 	}
+	changed := false
 	for _, p := range sc.shown {
 		id := p.Element.node()
-		if id == 0 || e.n(id).flags&(flagHidden|flagExiting|flagDisabled) != 0 ||
-			e.texts[id] != p.Text && !strings.HasPrefix(e.texts[id], p.Text) {
-			sc.anchor, sc.caret, sc.dragging = textPoint{}, textPoint{}, false
-			sc.listed = -1
-			sc.sync()
-			return
+		gone := id == 0 || e.n(id).flags&(flagHidden|flagExiting|flagDisabled) != 0
+		if !gone && strings.HasPrefix(e.texts[id], p.Text) {
+			continue
 		}
+		changed = true
+		for _, end := range []*textPoint{&sc.anchor, &sc.caret, &sc.start[0], &sc.start[1]} {
+			if end.id != p.Element.id || !sc.dragging && (end == &sc.start[0] || end == &sc.start[1]) {
+				continue
+			}
+			if gone {
+				sc.anchor, sc.caret, sc.dragging = textPoint{}, textPoint{}, false
+			} else {
+				end.at = 0
+			}
+		}
+	}
+	// What was put between the ends is in the list too.
+	sc.listed = -1
+	if changed || !slices.EqualFunc(sc.parts(), sc.shown, func(a, b SelectedText) bool {
+		return a.Element == b.Element && a.Start == b.Start && a.End == b.End
+	}) {
+		sc.sync()
 	}
 }
 

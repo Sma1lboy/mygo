@@ -248,12 +248,12 @@ func TestSelectableContainerTextChanges(t *testing.T) {
 	if got := copied(tt); got != "日本語 🎉!\nUnselected\nRead the guide" {
 		t.Fatalf("growing or resizing lost the selection: %q", got)
 	}
+	// Rewritten, the end in it moves to its start, as a browser's does.
 	first.Set("different text")
 	tt.Frame()
-	tt.SetClipboard("kept")
-	tt.Key(Cmd, KeyC)
-	if tt.Clipboard() != "kept" {
-		t.Fatal("a selection survived a change to its text")
+	tt.Frame()
+	if got := copied(tt); got != "different text\nUnselected\nRead the guide" {
+		t.Fatalf("an end in a rewritten text: %q", got)
 	}
 	selectBetween(t, tt, first.Peek(), 0, rich, 14)
 	shown.Set(false)
