@@ -82,7 +82,8 @@ const maxClicks = 8
 // inputEvent is an event of an input request.
 type inputEvent struct {
 	// Type is pointerMove, pointerDown, pointerUp, click, wheel, keyDown,
-	// keyUp, key or text.
+	// keyUp, key, text, compose (an input method's composition, ended by an
+	// empty text) or command (an edit command, as "paste").
 	Type string  `json:"type"`
 	X    float64 `json:"x"`
 	Y    float64 `json:"y"`
@@ -176,6 +177,10 @@ func surfaceEvents(evs []inputEvent) ([]platform.SurfaceEvent, error) {
 				return nil, errorf(codeInvalid, "event %d: text has no text", i)
 			}
 			out = append(out, platform.SurfaceEvent{Kind: platform.TextInput, Text: e.Text})
+		case "compose":
+			out = append(out, platform.SurfaceEvent{Kind: platform.TextComposition, Text: e.Text, Caret: len([]rune(e.Text))})
+		case "command":
+			out = append(out, platform.SurfaceEvent{Kind: platform.SurfaceCommand, Text: e.Text})
 		default:
 			return nil, errorf(codeInvalid, "event %d: no event type %q", i, e.Type)
 		}
