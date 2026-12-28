@@ -41,10 +41,19 @@ func TestExactLineHeight(t *testing.T) {
 		t.Errorf("tight exact line's baseline at %v, want %v", l.Baseline, want)
 	}
 
-	// An inline object still grows an exact line, by what it adds.
+	// An inline object still grows an exact line, by what it reaches past
+	// the room the line has over the font: 0.025 here, 5.025 on a loose one.
 	obj := []Span{{End: 1}, {End: 2, ObjectWidth: 8, ObjectHeight: 26.19}}
-	if l := lay(exact, obj); !near(l.Height, 30) {
-		t.Errorf("an exact line 20 high with an object 10 above the ascent is %v high, want 30", l.Height)
+	if l := lay(exact, obj); !near(l.Height, 29.975) {
+		t.Errorf("an exact line 20 high with an object 10 above the ascent is %v high, want 29.975", l.Height)
+	}
+	loose := Style{Size: 15, LineHeight: 2, ExactLineHeight: true}
+	if l := lay(loose, obj); !near(l.Height, 34.975) {
+		t.Errorf("a loose exact line with an object 10 above the ascent is %v high, want 34.975", l.Height)
+	}
+	obj[1].ObjectHeight = 20
+	if l := lay(loose, obj); !near(l.Height, 30) {
+		t.Errorf("a loose exact line 30 high with an object within its room is %v high", l.Height)
 	}
 
 	// On a tight exact line an object stands inside the line, growing it

@@ -2582,13 +2582,13 @@ func line(p Params, text []rune, sl shapedLine, offset int, rtl bool, m lineMetr
 	}
 	size := p.Style.FontSize()
 	exact := p.Style.ExactLineHeight && p.Style.LineHeight > 0
-	// An exact line under its font's ascent and descent centres the font's
-	// box on it, as CSS's line-height does: lead is the room it takes away
-	// above and below, and up and down what an exact line holds of the
-	// font, which objects and shifts grow.
+	// An exact line centres the font's box on it, as CSS's line-height
+	// does: lead is the room it adds, or takes away, above and below, and up
+	// and down how far the line goes over and under its baseline, which
+	// objects and shifts beyond that room grow.
 	var lead float32
 	if exact {
-		lead = min((m.lineHeight-m.ascent-m.descent)/2, 0)
+		lead = (m.lineHeight - m.ascent - m.descent) / 2
 	}
 	up, down := m.ascent+lead, m.descent+lead
 	x0 := float32(math.MaxFloat32)
@@ -2675,10 +2675,8 @@ func line(p Params, text []rune, sl shapedLine, offset int, rtl bool, m lineMetr
 	line.Width = max(line.Width, 0)
 	line.Y = *y
 	if exact {
-		// Only what an object or a shift adds to the style's own font
-		// grows an exact line.
-		line.Height = m.lineHeight + max(up+down-m.ascent-m.descent-2*lead, 0)
-		line.Baseline = *y + (line.Height-up-down)/2 + up
+		line.Height = up + down
+		line.Baseline = *y + up
 	} else {
 		line.Height = max(m.lineHeight, line.Ascent+line.Descent)
 		line.Baseline = *y + (line.Height-line.Ascent-line.Descent)/2 + line.Ascent
